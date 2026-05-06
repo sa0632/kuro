@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kurō — Omakase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:'Barlow',sans-serif;background:#000;color:#fff;overflow-x:hidden;cursor:none}
+    .cur{position:fixed;width:10px;height:10px;background:#fff;border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:difference}
+    .cur-ring{position:fixed;width:34px;height:34px;border:1px solid rgba(255,255,255,0.3);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .1s ease}
+    .liquid-glass{background:rgba(255,255,255,0.01);background-blend-mode:luminosity;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:none;box-shadow:inset 0 1px 1px rgba(255,255,255,0.1);position:relative;overflow:hidden}
+    .liquid-glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.4px;background:linear-gradient(180deg,rgba(255,255,255,0.45) 0%,rgba(255,255,255,0.15) 20%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,0.15) 80%,rgba(255,255,255,0.45) 100%);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+    .liquid-glass-strong{background:rgba(255,255,255,0.01);background-blend-mode:luminosity;backdrop-filter:blur(50px);-webkit-backdrop-filter:blur(50px);border:none;box-shadow:4px 4px 4px rgba(0,0,0,0.05),inset 0 1px 1px rgba(255,255,255,0.15);position:relative;overflow:hidden}
+    .liquid-glass-strong::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.4px;background:linear-gradient(180deg,rgba(255,255,255,0.5) 0%,rgba(255,255,255,0.2) 20%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,0.2) 80%,rgba(255,255,255,0.5) 100%);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+    nav{position:fixed;top:1rem;left:0;right:0;z-index:200;padding:0 2rem;display:flex;align-items:center;justify-content:space-between}
+    @media(min-width:1024px){nav{padding:0 4rem}}
+    .nav-logo{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Instrument Serif',serif;font-style:italic;font-size:1.4rem;color:white;flex-shrink:0}
+    .nav-center{display:none;align-items:center;gap:.375rem;border-radius:9999px;padding:.375rem}
+    @media(min-width:768px){.nav-center{display:flex}}
+    .nav-link{font-size:.875rem;font-weight:500;color:rgba(255,255,255,0.9);padding:.5rem .75rem;border-radius:9999px;text-decoration:none;font-family:'Barlow',sans-serif;transition:background .2s;white-space:nowrap}
+    .nav-link:hover{background:rgba(255,255,255,0.08)}
+    .nav-reserve{background:white;color:black;padding:.5rem 1.1rem;border-radius:9999px;font-size:.875rem;font-weight:600;font-family:'Barlow',sans-serif;border:none;cursor:pointer;display:flex;align-items:center;gap:.3rem;white-space:nowrap;transition:opacity .2s}
+    .nav-reserve:hover{opacity:.88}
+    .nav-spacer{width:48px;height:48px;flex-shrink:0}
+
+    /* KEY FIX: no overflow:hidden on sections — it clips the blur */
+    #hero{position:relative;min-height:100vh;background:#000;display:flex;flex-direction:column}
+    .hero-video-wrap{position:absolute;left:50%;top:0;transform:translateX(-50%);width:120%;height:120%;z-index:0;will-change:filter,opacity}
+    .hero-video-wrap video{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+    /* soft gradient at bottom of hero to kiss the next section */
+    .hero-bottom-fade{position:absolute;bottom:0;left:0;right:0;height:40vh;background:linear-gradient(to bottom,transparent,#000);z-index:5;pointer-events:none}
+    .hero-z{position:relative;z-index:10;display:flex;flex-direction:column;min-height:100vh}
+    .hero-content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6rem 1rem 2rem}
+    .hero-badge{display:inline-flex;align-items:center;gap:.6rem;border-radius:9999px;padding:.375rem;margin-bottom:1.5rem;opacity:0;animation:blurUp .6s .4s forwards}
+    .badge-chip{background:white;color:black;padding:.25rem .75rem;border-radius:9999px;font-size:.75rem;font-weight:600;font-family:'Barlow',sans-serif}
+    .badge-text{font-size:.875rem;color:rgba(255,255,255,0.9);font-family:'Barlow',sans-serif;padding-right:.75rem}
+    h1.hero-h1{font-family:'Instrument Serif',serif;font-style:italic;font-size:clamp(3.5rem,8vw,5.5rem);line-height:.85;letter-spacing:-4px;color:white;max-width:42rem;text-align:center;display:flex;flex-wrap:wrap;justify-content:center;row-gap:.1em}
+    .blur-word{display:inline-block;margin-right:.28em;opacity:0;animation:wordIn .7s ease-out forwards}
+    .hero-sub{margin-top:1rem;font-size:clamp(.9rem,2vw,1rem);color:white;max-width:42rem;font-family:'Barlow',sans-serif;font-weight:300;line-height:1.5;opacity:0;animation:blurUp .6s .8s forwards}
+    .hero-ctas{display:flex;align-items:center;gap:1.5rem;margin-top:1.5rem;opacity:0;animation:blurUp .6s 1.1s forwards}
+    .cta-primary{border-radius:9999px;padding:.625rem 1.25rem;font-size:.875rem;font-weight:500;color:white;font-family:'Barlow',sans-serif;display:flex;align-items:center;gap:.4rem;text-decoration:none;cursor:pointer;border:none;transition:transform .2s}
+    .cta-primary:hover{transform:scale(1.03)}
+    .cta-secondary{color:white;font-family:'Barlow',sans-serif;font-size:.875rem;font-weight:400;display:flex;align-items:center;gap:.35rem;text-decoration:none;cursor:pointer;transition:opacity .2s}
+    .cta-secondary:hover{opacity:.7}
+    .hero-stats{display:flex;align-items:stretch;gap:1rem;margin-top:2rem;opacity:0;animation:blurUp .6s 1.3s forwards}
+    .stat-card{padding:1.25rem;width:220px;border-radius:1.25rem;display:flex;flex-direction:column;justify-content:space-between}
+    .stat-icon{width:28px;height:28px;margin-bottom:auto}
+    .stat-num{font-family:'Instrument Serif',serif;font-style:italic;font-size:2.25rem;letter-spacing:-1px;line-height:1;color:white;margin-top:1.5rem}
+    .stat-lbl{font-size:.75rem;font-family:'Barlow',sans-serif;font-weight:300;color:white;margin-top:.5rem;opacity:.7}
+    .hero-partners{display:flex;flex-direction:column;align-items:center;gap:1rem;padding-bottom:2rem;opacity:0;animation:blurUp .6s 1.4s forwards}
+    .partners-chip{border-radius:9999px;padding:.25rem .875rem;font-size:.75rem;font-weight:500;color:white;font-family:'Barlow',sans-serif}
+    .partners-names{display:flex;align-items:center;gap:3rem;flex-wrap:wrap;justify-content:center}
+    .partner-name{font-family:'Instrument Serif',serif;font-style:italic;font-size:1.5rem;color:white;letter-spacing:-.02em}
+    @media(min-width:768px){.partner-name{font-size:1.875rem}}
+
+    #experience{position:relative;min-height:100vh;background:#000}
+    .exp-video-wrap{position:absolute;inset:0;z-index:0;will-change:filter,opacity}
+    .exp-video-wrap video{width:100%;height:100%;object-fit:cover;display:block}
+    /* gradient at top of experience to blend from hero */
+    .exp-top-fade{position:absolute;top:0;left:0;right:0;height:40vh;background:linear-gradient(to top,transparent,#000);z-index:5;pointer-events:none}
+    .exp-content{position:relative;z-index:10;padding:6rem 2rem 2.5rem;display:flex;flex-direction:column;min-height:100vh}
+    @media(min-width:1024px){.exp-content{padding:6rem 5rem 2.5rem}}
+    .exp-kicker{font-size:.875rem;font-family:'Barlow',sans-serif;color:rgba(255,255,255,0.8);margin-bottom:1.5rem}
+    h2.exp-heading{font-family:'Instrument Serif',serif;font-style:italic;font-size:clamp(3rem,8vw,6rem);line-height:.9;letter-spacing:-3px;color:white}
+    .exp-cards{display:grid;grid-template-columns:1fr;gap:1.5rem;margin-top:4rem}
+    @media(min-width:768px){.exp-cards{grid-template-columns:repeat(3,1fr)}}
+    .exp-card{border-radius:1.25rem;padding:1.5rem;min-height:360px;display:flex;flex-direction:column}
+    .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+    .card-icon-wrap{width:44px;height:44px;border-radius:.75rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .card-tags{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.375rem;max-width:70%}
+    .card-tag{border-radius:9999px;padding:.25rem .75rem;font-size:.6875rem;color:rgba(255,255,255,0.9);font-family:'Barlow',sans-serif;white-space:nowrap}
+    .card-spacer{flex:1}
+    .card-bottom{margin-top:1.5rem}
+    .card-title{font-family:'Instrument Serif',serif;font-style:italic;font-size:clamp(1.75rem,3vw,2.25rem);letter-spacing:-1px;line-height:1;color:white}
+    .card-body{margin-top:.75rem;font-size:.875rem;color:rgba(255,255,255,0.9);font-family:'Barlow',sans-serif;font-weight:300;line-height:1.4;max-width:32ch}
+
+    #menu{background:#000;padding:8rem 2rem;position:relative;overflow:hidden}
+    @media(min-width:1024px){#menu{padding:8rem 5rem}}
+    #menu::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 0%,rgba(255,255,255,0.04),transparent);pointer-events:none}
+    .menu-head{margin-bottom:4rem}
+    .menu-kicker{font-size:.875rem;font-family:'Barlow',sans-serif;color:rgba(255,255,255,0.5);margin-bottom:1rem}
+    h2.menu-title{font-family:'Instrument Serif',serif;font-style:italic;font-size:clamp(3rem,7vw,5.5rem);line-height:.9;letter-spacing:-3px;color:white}
+    .menu-courses{display:grid;grid-template-columns:1fr;gap:0;border-top:1px solid rgba(255,255,255,0.08)}
+    .course{display:flex;align-items:flex-start;justify-content:space-between;padding:2rem 0;border-bottom:1px solid rgba(255,255,255,0.08);gap:2rem;cursor:pointer;transition:opacity .2s}
+    .course:hover{opacity:.7}
+    .course-num{font-size:.75rem;font-weight:500;font-family:'Barlow',sans-serif;color:rgba(255,255,255,0.3);padding-top:.3rem;flex-shrink:0;width:2rem}
+    .course-info{flex:1}
+    .course-name{font-family:'Instrument Serif',serif;font-style:italic;font-size:clamp(1.5rem,3vw,2.5rem);color:white;letter-spacing:-.02em;line-height:1}
+    .course-desc{font-size:.875rem;font-weight:300;font-family:'Barlow',sans-serif;color:rgba(255,255,255,0.45);margin-top:.4rem;line-height:1.5}
+    .course-price{font-family:'Instrument Serif',serif;font-style:italic;font-size:1.5rem;color:white;flex-shrink:0;padding-top:.2rem}
+
+    #reserve{background:#000;padding:8rem 2rem;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;min-height:80vh}
+    #reserve::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(255,255,255,0.04),transparent);pointer-events:none}
+    .reserve-inner{max-width:640px;width:100%;text-align:center;position:relative;z-index:1}
+    .reserve-kicker{font-size:.875rem;font-family:'Barlow',sans-serif;color:rgba(255,255,255,0.5);margin-bottom:1rem}
+    h2.reserve-title{font-family:'Instrument Serif',serif;font-style:italic;font-size:clamp(3rem,7vw,5rem);line-height:.9;letter-spacing:-3px;color:white;margin-bottom:1.5rem}
+    .reserve-sub{font-size:1rem;font-weight:300;font-family:'Barlow',sans-serif;color:rgba(255,255,255,0.5);line-height:1.6;margin-bottom:2.5rem}
+    .reserve-form{display:flex;flex-direction:column;gap:1rem}
+    .form-row{display:flex;gap:1rem;flex-wrap:wrap}
+    .form-row .fi{flex:1;min-width:140px}
+    .fi{width:100%;padding:.875rem 1.2rem;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:white;font-family:'Barlow',sans-serif;font-size:.9rem;font-weight:300;outline:none;border-radius:.75rem;transition:border-color .2s}
+    .fi:focus{border-color:rgba(255,255,255,0.35)}
+    .fi::placeholder{color:rgba(255,255,255,0.25)}
+    select.fi{appearance:none;cursor:pointer}
+    .reserve-btn{width:100%;padding:1rem;background:white;color:black;border:none;border-radius:9999px;font-family:'Barlow',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;letter-spacing:.02em;transition:opacity .2s,transform .2s;margin-top:.5rem}
+    .reserve-btn:hover{opacity:.88;transform:scale(1.02)}
+
+    footer{background:#000;border-top:1px solid rgba(255,255,255,0.08);padding:2.5rem 2rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1.5rem}
+    @media(min-width:1024px){footer{padding:2.5rem 5rem}}
+    .footer-logo{font-family:'Instrument Serif',serif;font-style:italic;font-size:1.5rem;color:white;text-decoration:none}
+    footer p{font-size:.78rem;color:rgba(255,255,255,.2)}
+    .footer-nav{display:flex;gap:2rem;list-style:none}
+    .footer-nav a{font-size:.8rem;color:rgba(255,255,255,.25);text-decoration:none;font-family:'Barlow',sans-serif;transition:color .2s}
+    .footer-nav a:hover{color:white}
+
+    @keyframes blurUp{from{opacity:0;filter:blur(10px);transform:translateY(20px)}to{opacity:1;filter:blur(0px);transform:translateY(0)}}
+    @keyframes wordIn{0%{opacity:0;filter:blur(10px);transform:translateY(50px)}50%{opacity:.5;filter:blur(5px);transform:translateY(-5px)}100%{opacity:1;filter:blur(0);transform:translateY(0)}}
+    .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+    .reveal.in{opacity:1;transform:none}
+    .d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}
+  </style>
+</head>
+<body>
+<div class="cur" id="cur"></div>
+<div class="cur-ring" id="curRing"></div>
+<nav>
+  <div class="nav-logo liquid-glass">黒</div>
+  <div class="nav-center liquid-glass">
+    <a href="#hero" class="nav-link">Home</a>
+    <a href="#experience" class="nav-link">Experience</a>
+    <a href="#menu" class="nav-link">Menu</a>
+    <a href="#reserve" class="nav-link">Reservations</a>
+    <a href="#reserve" class="nav-link">About</a>
+    <button class="nav-reserve" onclick="document.getElementById('reserve').scrollIntoView({behavior:'smooth'})">Reserve a Table <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></button>
+  </div>
+  <div class="nav-spacer"></div>
+</nav>
+
+<section id="hero">
+  <div class="hero-video-wrap" id="heroVideoWrap">
+    <video id="heroVideo" muted playsinline preload="auto" style="opacity:0;width:100%;height:100%;object-fit:cover;object-position:top;"></video>
+  </div>
+  <div class="hero-bottom-fade"></div>
+  <div class="hero-z">
+    <div class="hero-content">
+      <div class="hero-badge liquid-glass"><span class="badge-chip">New</span><span class="badge-text">Winter Omakase Menu Now Available</span></div>
+      <h1 class="hero-h1" id="heroHeadline"></h1>
+      <p class="hero-sub">Surrender to the chef. Twelve courses of precision, restraint, and revelation — where each piece of nigiri tells a story only the ocean and the season can write.</p>
+      <div class="hero-ctas">
+        <a href="#reserve" class="cta-primary liquid-glass-strong">Reserve Your Seat <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></a>
+        <a href="#menu" class="cta-secondary">View Tonight's Menu <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-card liquid-glass"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><div><div class="stat-num">3.5 Hr</div><div class="stat-lbl">Immersive Dining Experience</div></div></div>
+        <div class="stat-card liquid-glass"><svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><div><div class="stat-num">12</div><div class="stat-lbl">Courses, Curated Nightly</div></div></div>
+      </div>
+    </div>
+    <div class="hero-partners">
+      <div class="partners-chip liquid-glass">Honored by the world's foremost culinary institutions</div>
+      <div class="partners-names"><span class="partner-name">Michelin</span><span class="partner-name">Zagat</span><span class="partner-name">Eater</span><span class="partner-name">JRB</span><span class="partner-name">Vogue</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="experience">
+  <div class="exp-video-wrap" id="expVideoWrap">
+    <video id="expVideo" muted playsinline preload="auto" style="opacity:0;width:100%;height:100%;object-fit:cover;"></video>
+  </div>
+  <div class="exp-top-fade"></div>
+  <div class="exp-content">
+    <div class="reveal"><p class="exp-kicker">// The Experience</p><h2 class="exp-heading">Omakase<br>perfected</h2></div>
+    <div class="exp-cards">
+      <div class="exp-card liquid-glass reveal d1"><div class="card-top"><div class="card-icon-wrap liquid-glass"><svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M18.5 12A6.5 6.5 0 0 1 12 18.5 6.5 6.5 0 0 1 5.5 12 6.5 6.5 0 0 1 12 5.5 6.5 6.5 0 0 1 18.5 12M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2m-1 5v6l5.25 3.15.75-1.23-4.5-2.67V7H11z"/></svg></div><div class="card-tags"><span class="card-tag liquid-glass">Seasonal</span><span class="card-tag liquid-glass">Chef's Choice</span><span class="card-tag liquid-glass">Nightly Rotation</span><span class="card-tag liquid-glass">Market Fresh</span></div></div><div class="card-spacer"></div><div class="card-bottom"><h3 class="card-title">The Ritual</h3><p class="card-body">Each evening begins with a single sip of house dashi — a quiet signal that for the next three hours, time belongs to you.</p></div></div>
+      <div class="exp-card liquid-glass reveal d2"><div class="card-top"><div class="card-icon-wrap liquid-glass"><svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg></div><div class="card-tags"><span class="card-tag liquid-glass">Bluefin</span><span class="card-tag liquid-glass">Aged Vinegar</span><span class="card-tag liquid-glass">Sourced Daily</span><span class="card-tag liquid-glass">Chef's Cut</span></div></div><div class="card-spacer"></div><div class="card-bottom"><h3 class="card-title">The Nigiri</h3><p class="card-body">Hand-formed at the counter, served directly to your hand. Temperature, texture, and timing aligned within a single breath.</p></div></div>
+      <div class="exp-card liquid-glass reveal d3"><div class="card-top"><div class="card-icon-wrap liquid-glass"><svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96C5 16.1 6.9 18 9 18h12v-2H9.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63H19c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 23.43 5H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/></svg></div><div class="card-tags"><span class="card-tag liquid-glass">Sake Pairing</span><span class="card-tag liquid-glass">Sommelier Led</span><span class="card-tag liquid-glass">Rare Labels</span><span class="card-tag liquid-glass">Non-Alcoholic</span></div></div><div class="card-spacer"></div><div class="card-bottom"><h3 class="card-title">The Pairing</h3><p class="card-body">Our sommelier curates a journey through rare sakes and natural wines, each chosen to dissolve into the moment it accompanies.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="menu">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="menu-head reveal"><p class="menu-kicker">// Tonight's Progression</p><h2 class="menu-title">Twelve<br>courses</h2></div>
+    <div class="menu-courses reveal">
+      <div class="course"><span class="course-num">01</span><div class="course-info"><div class="course-name">Amuse-Bouche</div><div class="course-desc">House dashi with yuzu foam, micro shiso</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">02</span><div class="course-info"><div class="course-name">Hotate</div><div class="course-desc">Hokkaido scallop, sea urchin, pearl onion</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">03</span><div class="course-info"><div class="course-name">Shiro Maguro</div><div class="course-desc">Albacore tuna, ginger oil, crispy rice</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">04</span><div class="course-info"><div class="course-name">Kani</div><div class="course-desc">King crab, tobiko, house ponzu</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">05</span><div class="course-info"><div class="course-name">Akami</div><div class="course-desc">Lean bluefin tuna, aged soy, wasabi</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">06</span><div class="course-info"><div class="course-name">Chutoro</div><div class="course-desc">Medium fatty tuna, pickled daikon</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">07</span><div class="course-info"><div class="course-name">Otoro</div><div class="course-desc">Fatty tuna belly, hand-pressed, served warm</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">08</span><div class="course-info"><div class="course-name">Uni</div><div class="course-desc">Santa Barbara sea urchin, shiso, salt</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">09</span><div class="course-info"><div class="course-name">Wagyu</div><div class="course-desc">A5 Miyazaki, truffle, gold leaf</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">10</span><div class="course-info"><div class="course-name">Ikura</div><div class="course-desc">Salmon roe, quail egg, crispy nori</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">11</span><div class="course-info"><div class="course-name">Tamago</div><div class="course-desc">House egg custard, dashi, mirin</div></div><span class="course-price">—</span></div>
+      <div class="course"><span class="course-num">12</span><div class="course-info"><div class="course-name">Mochi</div><div class="course-desc">Seasonal ice cream, black sesame, matcha</div></div><span class="course-price">—</span></div>
+    </div>
+    <div style="margin-top:3rem;text-align:center;" class="reveal"><p style="font-size:.85rem;font-family:'Barlow',sans-serif;color:rgba(255,255,255,0.3);line-height:1.6;">Omakase experience — $285 per person · Sake pairing available +$110<br>Menu changes nightly based on market availability</p></div>
+  </div>
+</section>
+
+<section id="reserve">
+  <div class="reserve-inner reveal">
+    <p class="reserve-kicker">// Reservations</p>
+    <h2 class="reserve-title">Secure your<br>evening</h2>
+    <p class="reserve-sub">Kurō seats eight guests per seating. Reservations open 60 days in advance and fill quickly. We recommend booking as early as possible.</p>
+    <div class="reserve-form">
+      <div class="form-row"><input class="fi" type="text" placeholder="First name"/><input class="fi" type="text" placeholder="Last name"/></div>
+      <input class="fi" type="email" placeholder="Email address"/>
+      <input class="fi" type="tel" placeholder="Phone number"/>
+      <div class="form-row"><input class="fi" type="date"/><select class="fi"><option value="" disabled selected>Seating</option><option>6:00 PM</option><option>8:30 PM</option></select></div>
+      <select class="fi"><option value="" disabled selected>Party size</option><option>1 guest</option><option>2 guests</option><option>3 guests</option><option>4 guests</option><option>5–8 guests (private)</option></select>
+      <textarea class="fi" rows="3" placeholder="Dietary restrictions or special requests" style="resize:none;"></textarea>
+      <button class="reserve-btn">Request Reservation</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <a href="#hero" class="footer-logo">Kurō</a>
+  <p>© 2026 Kurō Omakase · All rights reserved · Concept Restaurant</p>
+  <ul class="footer-nav"><li><a href="#hero">Home</a></li><li><a href="#experience">Experience</a></li><li><a href="#menu">Menu</a></li><li><a href="#reserve">Reserve</a></li></ul>
+</footer>
+
+<script>
+  // cursor
+  const cur=document.getElementById('cur'),ring=document.getElementById('curRing');
+  let mx=0,my=0,rx=0,ry=0;
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+  (function loop(){cur.style.left=mx+'px';cur.style.top=my+'px';rx+=(mx-rx)*.11;ry+=(my-ry)*.11;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(loop);})();
+
+  // fading video
+  function setupFadingVideo(el,src){
+    const FADE=500,LEAD=0.55;
+    let raf=null,fadingOut=false;
+    function fadeTo(target,dur){
+      cancelAnimationFrame(raf);
+      const t0=performance.now(),from=parseFloat(el.style.opacity)||0;
+      function step(now){const t=Math.min((now-t0)/dur,1);el.style.opacity=from+(target-from)*t;if(t<1)raf=requestAnimationFrame(step);}
+      raf=requestAnimationFrame(step);
+    }
+    el.src=src; el.load();
+    el.addEventListener('loadeddata',()=>{el.style.opacity='0';el.play().catch(()=>{});fadeTo(1,FADE);});
+    el.addEventListener('timeupdate',()=>{if(!fadingOut&&el.duration&&el.duration-el.currentTime<=LEAD&&el.duration-el.currentTime>0){fadingOut=true;fadeTo(0,FADE);}});
+    el.addEventListener('ended',()=>{el.style.opacity='0';setTimeout(()=>{el.currentTime=0;el.play().catch(()=>{});fadingOut=false;fadeTo(1,FADE);},100);});
+  }
+  setupFadingVideo(document.getElementById('heroVideo'),'https://cdn.pixabay.com/video/2024/12/24/248444_large.mp4');
+  setupFadingVideo(document.getElementById('expVideo'),'https://cdn.pixabay.com/video/2024/06/06/215484_large.mp4');
+
+  // headline
+  "Venture Past the Ocean Across the Plate".split(' ').forEach((w,i)=>{
+    const s=document.createElement('span');
+    s.className='blur-word';s.textContent=w;
+    s.style.animationDelay=(0.6+i*0.1)+'s';
+    document.getElementById('heroHeadline').appendChild(s);
+  });
+
+  // SCROLL BLEND — rAF throttled, applied to video wrap elements directly
+  const heroWrap=document.getElementById('heroVideoWrap');
+  const expWrap=document.getElementById('expVideoWrap');
+  const heroEl=document.getElementById('hero');
+  const expEl=document.getElementById('experience');
+  let ticking=false;
+
+  function applyBlend(){
+    const sy=window.scrollY;
+    const heroH=heroEl.offsetHeight;
+    const winH=window.innerHeight;
+
+    // Hero: blur out over last 45% of its height
+    const hP=Math.max(0,Math.min(1,(sy - heroH*0.55)/(heroH*0.45)));
+    heroWrap.style.filter=`blur(${hP*22}px)`;
+    heroWrap.style.opacity=String(1-hP*0.92);
+
+    // Exp: start blurred when bottom of viewport, clear when section top hits top of viewport
+    const expRect=expEl.getBoundingClientRect();
+    const eP=Math.max(0,Math.min(1,1-(expRect.top/winH)));
+    expWrap.style.filter=`blur(${(1-eP)*22}px)`;
+    expWrap.style.opacity=String(0.1+eP*0.9);
+
+    ticking=false;
+  }
+
+  window.addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(applyBlend);ticking=true;}},{passive:true});
+  applyBlend();
+
+  // reveal
+  const ro=new IntersectionObserver(entries=>{
+    entries.forEach((e,i)=>{if(e.isIntersecting){setTimeout(()=>e.target.classList.add('in'),i*80);ro.unobserve(e.target);}});
+  },{threshold:.1});
+  document.querySelectorAll('.reveal').forEach(el=>ro.observe(el));
+</script>
+
+<!-- anime.js v4 CDN -->
+<script src="https://cdn.jsdelivr.net/npm/animejs@4.0.0/lib/anime.iife.min.js"></script>
+
+<style>
+  /* ── DIALOG OVERLAY ── */
+  #card-dialog {
+    border: none;
+    background: transparent;
+    padding: 0;
+    max-width: 100vw;
+    max-height: 100vh;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #card-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  #card-dialog .dialog-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+  #card-dialog .exp-card {
+    max-width: 520px;
+    width: 100%;
+    min-height: 420px;
+    cursor: default;
+    position: relative;
+    /* extended content for modal */
+  }
+  #card-dialog .exp-card .card-close {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    background: rgba(255,255,255,0.08);
+    border: none; color: white;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    font-size: 1rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .2s;
+    font-family: 'Barlow', sans-serif;
+    z-index: 10;
+  }
+  #card-dialog .exp-card .card-close:hover { background: rgba(255,255,255,0.15); }
+  #card-dialog .card-extra {
+    margin-top: 1.5rem;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding-top: 1.5rem;
+    font-size: .875rem;
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+    color: rgba(255,255,255,0.55);
+    line-height: 1.7;
+  }
+  /* source card hidden state when modal open */
+  .exp-card.is-open {
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+(function() {
+  // Extra modal content per card
+  const extraContent = {
+    'The Ritual':      'The dashi is prepared each morning using kombu harvested from the cold waters off Hokkaido, and katsuobushi shaved to order. It is the invisible thread that runs through every course — present in spirit even when absent in form.',
+    'The Nigiri':      'Our rice is seasoned with a 30-year-aged akazu red vinegar, cooked to a precise temperature and folded by hand. Each grain is distinct. Each piece of nigiri is formed in under eight seconds and served immediately — the window between perfection and diminishment is that narrow.',
+    'The Pairing':     'Our sake collection spans over 40 labels sourced directly from breweries in Niigata, Kyoto, and Ishikawa. Non-alcoholic pairings are crafted in-house from seasonal pressed juices, teas, and fermented waters — equally intentional, equally complex.',
+  };
+
+  // Create the dialog element
+  const $dialog = document.createElement('dialog');
+  $dialog.id = 'card-dialog';
+  document.body.appendChild($dialog);
+
+  let $openSource = null;
+
+  const closeModal = () => {
+    if (!$dialog.open) return;
+
+    // animate out
+    anime.animate($dialog.querySelector('.exp-card'), {
+      opacity: [1, 0],
+      scale: [1, 0.92],
+      duration: 280,
+      easing: 'easeInQuad',
+      complete: () => {
+        $dialog.close();
+        $dialog.innerHTML = '';
+        if ($openSource) {
+          $openSource.classList.remove('is-open');
+          $openSource = null;
+        }
+      }
+    });
+  };
+
+  const openModal = (e) => {
+    const $card = e.currentTarget.closest('.exp-card');
+    if (!$card) return;
+
+    // clone card into dialog
+    const $clone = $card.cloneNode(true);
+    $clone.classList.remove('reveal','d1','d2','d3','is-open');
+
+    // add close button
+    const $closeBtn = document.createElement('button');
+    $closeBtn.className = 'card-close';
+    $closeBtn.innerHTML = '✕';
+    $closeBtn.addEventListener('click', e => { e.stopPropagation(); closeModal(); });
+    $clone.appendChild($closeBtn);
+
+    // add extra content
+    const titleEl = $clone.querySelector('.card-title');
+    const title = titleEl ? titleEl.textContent.trim() : '';
+    if (extraContent[title]) {
+      const $extra = document.createElement('div');
+      $extra.className = 'card-extra';
+      $extra.textContent = extraContent[title];
+      $clone.appendChild($extra);
+    }
+
+    // wrap in centering div
+    const $inner = document.createElement('div');
+    $inner.className = 'dialog-inner';
+    $inner.appendChild($clone);
+    $dialog.innerHTML = '';
+    $dialog.appendChild($inner);
+
+    // hide source card
+    $openSource = $card;
+    $card.classList.add('is-open');
+
+    $dialog.showModal();
+
+    // animate in
+    anime.animate($clone, {
+      opacity: [0, 1],
+      scale: [0.9, 1],
+      translateY: [24, 0],
+      duration: 420,
+      easing: 'easeOutQuart',
+    });
+  };
+
+  // wire up all exp cards
+  document.querySelectorAll('.exp-card').forEach($card => {
+    $card.style.cursor = 'pointer';
+    $card.addEventListener('click', openModal);
+  });
+
+  // close on backdrop click
+  $dialog.addEventListener('click', e => {
+    if (e.target === $dialog || e.target.classList.contains('dialog-inner')) closeModal();
+  });
+
+  $dialog.addEventListener('cancel', e => {
+    e.preventDefault();
+    closeModal();
+  });
+})();
+</script>
+</body>
+</html>
